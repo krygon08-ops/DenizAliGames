@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FırınPlay - 5 Efsane Ekmek Oyunu</title>
+  <style>
+    :root {
+      --bg: #18120e;
+      --surface: #241b15;
+      --surface-alt: #30241c;
+      --border: #4a372a;
+      --text: #fdf6ec;
+      --muted: #cbb69d;
+      --accent: #f59e0b;
+      --accent-dark: #d97706;
+      --green: #769656;
+      --cream: #eeeed2;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    nav { display: flex; flex-wrap: wrap; gap: 8px; }
+    .nav-btn {
+      background: var(--surface-alt);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+    .nav-btn:hover { color: var(--text); border-color: var(--accent); }
+    .nav-btn.active {
+      background: var(--accent);
+      color: #18120e;
+      border-color: var(--accent);
+    }
+    main { flex: 1; max-width: 1020px; width: 100%; margin: 0 auto; padding: 20px; }
+    .game-section { display: none; }
+    .game-section.active { display: block; }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+    .col { flex: 1; min-width: 280px; }
+    .action-btn {
+      background: var(--accent);
+      color: #18120e;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .action-btn:hover { background: var(--accent-dark); }
+    .action-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .sec-btn {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .sec-btn.active { border-color: var(--accent); background: #3d2c1e; color: var(--accent); }
+    .oven-stage {
+      position: relative;
+      height: 290px;
+      background: radial-gradient(circle at 50% 85%, #7c2d12 0%, #29150c 65%, #18120e 100%);
+      border-radius: 12px;
+      border: 2px solid #5c3a21;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      user-select: none;
+    }
+    .flames {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 115px;
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-end;
+      pointer-events: none;
+      opacity: 0.92;
+    }
+    .flame {
+      width: 46px;
+      height: 78px;
+      background: linear-gradient(to top, #ef4444, #f97316, #fde047);
+      border-radius: 50% 50% 20% 20%;
+      filter: blur(2px);
+      animation: flicker 0.55s infinite alternate ease-in-out;
+    }
+    .flame:nth-child(2n) { height: 98px; animation-duration: 0.42s; }
+    .flame:nth-child(3n) { height: 66px; animation-duration: 0.68s; }
+    @keyframes flicker {
+      0% { transform: scaleY(0.88) scaleX(0.95); opacity: 0.78; }
+      100% { transform: scaleY(1.18) scaleX(1.06); opacity: 1; }
+    }
+    .bread-btn {
+      position: relative;
+      z-index: 2;
+      font-size: 92px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.07s ease;
+      filter: drop-shadow(0 10px 18px rgba(0,0,0,0.65));
+    }
+    .bread-btn:active { transform: scale(0.9); }
+    .float-num {
+      position: absolute;
+      color: #fde047;
+      font-weight: 800;
+      font-size: 18px;
+      pointer-events: none;
+      z-index: 5;
+      animation: floatUp 0.75s forwards ease-out;
+    }
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translateY(0); }
+      100% { opacity: 0; transform: translateY(-55px); }
+    }
+    .upg-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+    .upg-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .badge-pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      margin: 3px;
+    }
+    .badge-pill.unlocked { background: #422006; border-color: var(--accent); color: #fde047; }
+    .punch-arena {
+      position: relative;
+      height: 270px;
+      background: var(--surface-alt);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: crosshair;
+      overflow: hidden;
+      user-select: none;
+    }
+    .target-bread { font-size: 104px; transition: transform 0.08s ease; }
+    .shake { animation: hitShake 0.18s ease; }
+    @keyframes hitShake {
+      0% { transform: translate(0, 0) rotate(0deg) scale(0.88); }
+      25% { transform: translate(-12px, 6px) rotate(-10deg); }
+      50% { transform: translate(12px, -6px) rotate(10deg); }
+      75% { transform: translate(-6px, -4px) rotate(-4deg); }
+      100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+    }
+    .chess-wrap { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+    .chess-board {
+      display: grid;
+      grid-template-columns: repeat(8, 46px);
+      grid-template-rows: repeat(8, 46px);
+      border: 3px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .sq {
+      width: 46px; height: 46px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 28px; cursor: pointer; user-select: none;
+    }
+    .sq.light { background: var(--cream); color: #1f2937; }
+    .sq.dark { background: var(--green); color: #111827; }
+    .sq.sel { outline: 3px solid #f59e0b; outline-offset: -3px; }
+    .sq.hint { box-shadow: inset 0 0 0 4px rgba(245, 158, 11, 0.65); }
+    .move-log {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      height: 260px;
+      overflow-y: auto;
+      font-family: monospace;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      max-width: 680px;
+      background: #1c1510;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin: 0 auto;
+    }
+    .slider-row {
+      display: flex; flex-wrap: wrap; gap: 16px;
+      align-items: center; justify-content: center; margin-top: 12px;
+    }
+    .slider-row label { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">🥖 FırınPlay</div>
+    <nav id="navTabs"></nav>
+  </header>
+  <main>
+    <section id="tab-clicker" class="game-section active">
+      <div class="row">
+        <div class="col">
+          <div class="panel">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <div>
+                <div style="font-size:12px;color:var(--muted);">Toplam Somun</div>
+                <div id="breadCount" style="font-size:28px;font-weight:800;color:var(--accent);">0</div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-size:12px;color:var(--muted);">Tıklama Gücü / Rebirth</div>
+                <div id="clickPowerInfo" style="font-size:15px;font-weight:700;">+1 / Rebirth 0</div>
+              </div>
+            </div>
+            <div class="oven-stage" id="ovenStage">
+              <div class="flames">
+                <div class="flame"></div><div class="flame"></div><div class="flame"></div>
+                <div class="flame"></div><div class="flame"></div><div class="flame"></div>
+                <div class="flame"></div><div class="flame"></div>
+              </div>
+              <div role="button" tabindex="0" class="bread-btn" id="mainBreadBtn" aria-label="Ekmeğe Tıkla">🍞</div>
+              <div id="breadTypeLabel" style="position:relative;z-index:2;margin-top:6px;font-size:13px;color:#fde68a;font-weight:600;">Somun Ekmek</div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-top:12px;">
+              <div id="breadTypeBtns" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+              <div id="rebirthSlot"></div>
+            </div>
+          </div>
+          <div class="panel">
+            <div style="font-size:13px;font-weight:700;margin-bottom:8px;color:var(--muted);">Başarımlar</div>
+            <div id="achievementsBox"></div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="panel">
+            <div style="font-size:14px;font-weight:700;margin-bottom:10px;">Tıklama Yükseltmeleri (10 Seviye)</div>
+            <div class="upg-list" id="upgradeList"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="tab-punch" class="game-section">
+      <div class="panel">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;">
+          <div>
+            <span style="font-size:13px;color:var(--muted);">Kombo:</span>
+            <strong id="comboCount" style="font-size:22px;color:var(--accent);margin-left:6px;">0x</strong>
+            <span style="font-size:13px;color:var(--muted);margin-left:16px;">Toplam Hasar:</span>
+            <strong id="totalDmg" style="font-size:18px;">0</strong>
+          </div>
+          <div id="weaponBtns" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+        </div>
+        <div class="punch-arena" id="punchArena">
+          <div class="target-bread" id="targetBread">🥖</div>
+        </div>
+        <div style="margin-top:10px;font-size:13px;color:var(--muted);text-align:center;" id="punchStatus">Silahını seç ve ekmeğe vurarak kombo yap!</div>
+      </div>
+    </section>
+    <section id="tab-chess" class="game-section">
+      <div class="panel">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
+          <div id="chessControls" style="display:flex;gap:8px;align-items:center;"></div>
+          <div id="chessTurnInfo" style="font-weight:700;color:var(--accent);">Sıra: Beyaz Fırın</div>
+        </div>
+        <div class="chess-wrap">
+          <div class="chess-board" id="chessBoard"></div>
+          <div style="flex:1;min-width:220px;">
+            <div style="font-size:13px;font-weight:700;margin-bottom:6px;color:var(--muted);">Hamle Kaydı</div>
+            <div class="move-log" id="moveLog"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="tab-shooter" class="game-section">
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <div>
+            <span style="color:var(--muted);font-size:13px;">Skor:</span>
+            <strong id="shooterScore" style="font-size:20px;color:var(--accent);margin-left:6px;">0</strong>
+            <span style="color:var(--muted);font-size:13px;margin-left:16px;">Süre:</span>
+            <strong id="shooterTime" style="font-size:20px;margin-left:6px;">30s</strong>
+          </div>
+          <div id="shooterStartSlot"></div>
+        </div>
+        <canvas id="shooterCanvas" width="680" height="360"></canvas>
+      </div>
+    </section>
+    <section id="tab-penalty" class="game-section">
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <div>
+            <span style="color:var(--muted);font-size:13px;">Gol:</span>
+            <strong id="goalCount" style="font-size:20px;color:var(--accent);margin-left:6px;">0</strong>
+            <span style="color:var(--muted);font-size:13px;margin-left:16px;">Kurtarış:</span>
+            <strong id="saveCount" style="font-size:20px;margin-left:6px;">0</strong>
+          </div>
+          <div id="penaltyMsg" style="font-weight:700;color:var(--accent);">Yön ve güç seçip şut çek!</div>
+        </div>
+        <canvas id="penaltyCanvas" width="680" height="340"></canvas>
+        <div class="slider-row" id="penaltyControls"></div>
+      </div>
+    </section>
+  </main>
+  <script>
+    function makeBtn(label, cls, onClick) {
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = cls;
+      el.textContent = label;
+      el.addEventListener("click", onClick);
+      return el;
+    }
+
+    function makeRange(min, max, val, onInput) {
+      const el = document.createElement("input");
+      el.type = "range";
+      el.min = String(min);
+      el.max = String(max);
+      el.value = String(val);
+      el.addEventListener("input", () => onInput(Number(el.value)));
+      return el;
+    }
+
+    let audioCtx = null;
+    function playTone(freq, type = "sine", dur = 0.09, gainVal = 0.12) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur);
+      } catch (e) {}
+    }
+
+    const tabs = [
+      { id: "clicker", label: "1. Ekmek Tıklama" },
+      { id: "punch", label: "2. Ekmek Dövme" },
+      { id: "chess", label: "3. Ekmek Satrancı" },
+      { id: "shooter", label: "4. Fırın Nişancısı" },
+      { id: "penalty", label: "5. Kaleci Kadir'e Şut" }
+    ];
+    const navEl = document.getElementById("navTabs");
+    tabs.forEach((t, i) => {
+      const b = makeBtn(t.label, "nav-btn" + (i === 0 ? " active" : ""), () => {
+        document.querySelectorAll(".nav-btn").forEach(x => x.classList.remove("active"));
+        document.querySelectorAll(".game-section").forEach(s => s.classList.remove("active"));
+        b.classList.add("active");
+        document.getElementById("tab-" + t.id).classList.add("active");
+        playTone(520, "triangle", 0.06);
+      });
+      navEl.appendChild(b);
+    });
+
+    // 1. EKMEK TIKLAMA
+    let breads = 0, totalClicks = 0, rebirths = 0, selectedBreadIdx = 0;
+    const breadTypes = [
+      { name: "Somun Ekmek", icon: "🍞", req: 0, bonus: 1 },
+      { name: "Çıtır Baget", icon: "🥖", req: 250, bonus: 2 },
+      { name: "Tereyağlı Kruvasan", icon: "🥐", req: 1500, bonus: 4 },
+      { name: "Susamlı Simit", icon: "🥯", req: 6000, bonus: 8 },
+      { name: "Altın Lavaş", icon: "🫓", req: 20000, bonus: 15 }
+    ];
+    const upgrades = [
+      { name: "Tahta Kürek", baseCost: 15, add: 1, count: 0 },
+      { name: "Çelik Merdane", baseCost: 60, add: 3, count: 0 },
+      { name: "Taş Fırın Tuğlası", baseCost: 220, add: 8, count: 0 },
+      { name: "Ekşi Maya Kavanozu", baseCost: 750, add: 20, count: 0 },
+      { name: "Usta Fırıncı Eldiveni", baseCost: 2100, add: 55, count: 0 },
+      { name: "Buharlı Pişirme Hattı", baseCost: 6500, add: 140, count: 0 },
+      { name: "Volkanik Fırın Ocağı", baseCost: 18000, add: 360, count: 0 },
+      { name: "Altın Buğday Değirmeni", baseCost: 50000, add: 900, count: 0 },
+      { name: "Kozmik Maya Reaktörü", baseCost: 140000, add: 2400, count: 0 },
+      { name: "Efsanevi Fırın Tacı", baseCost: 400000, add: 6500, count: 0 }
+    ];
+    const achievements = [
+      { label: "İlk Sıcak Somun (1 Tık)", check: () => totalClicks >= 1 },
+      { label: "Çırak Fırıncı (50 Tık)", check: () => totalClicks >= 50 },
+      { label: "1.000 Somun Stoğu", check: () => breads >= 1000 },
+      { label: "5 Yükseltme Satın Al", check: () => upgrades.reduce((a, b) => a + b.count, 0) >= 5 },
+      { label: "İlk Rebirth", check: () => rebirths >= 1 }
+    ];
+    const rebirthBtn = makeBtn("Rebirth (10.000 Somun)", "action-btn", () => {
+      const cost = 10000 * Math.pow(3, rebirths);
+      if (breads >= cost) {
+        breads = 0; rebirths++; selectedBreadIdx = 0;
+        upgrades.forEach(u => { u.count = 0; });
+        playTone(880, "sawtooth", 0.25, 0.15);
+        renderClicker();
+      }
+    });
+    document.getElementById("rebirthSlot").appendChild(rebirthBtn);
+
+    function getClickPower() {
+      const base = 1 + upgrades.reduce((sum, u) => sum + u.add * u.count, 0);
+      return Math.round(base * breadTypes[selectedBreadIdx].bonus * (1 + rebirths * 1.5));
+    }
+
+    function renderClicker() {
+      document.getElementById("breadCount").textContent = Math.floor(breads).toLocaleString("tr-TR");
+      document.getElementById("clickPowerInfo").textContent = "+" + getClickPower().toLocaleString("tr-TR") + " / Rebirth " + rebirths;
+      document.getElementById("mainBreadBtn").textContent = breadTypes[selectedBreadIdx].icon;
+      document.getElementById("breadTypeLabel").textContent = breadTypes[selectedBreadIdx].name + " (x" + breadTypes[selectedBreadIdx].bonus + ")";
+
+      const rebirthCost = 10000 * Math.pow(3, rebirths);
+      rebirthBtn.textContent = "Rebirth (" + rebirthCost.toLocaleString("tr-TR") + " Somun)";
+      rebirthBtn.disabled = breads < rebirthCost;
+
+      const typeBox = document.getElementById("breadTypeBtns");
+      typeBox.innerHTML = "";
+      breadTypes.forEach((bt, idx) => {
+        const locked = breads < bt.req && idx > selectedBreadIdx;
+        const b = makeBtn(bt.icon + " " + bt.name + (locked ? " (" + bt.req + ")" : ""), "sec-btn" + (idx === selectedBreadIdx ? " active" : ""), () => {
+          selectedBreadIdx = idx; playTone(640, "sine", 0.08); renderClicker();
+        });
+        b.disabled = locked;
+        typeBox.appendChild(b);
+      });
+
+      const upgBox = document.getElementById("upgradeList");
+      upgBox.innerHTML = "";
+      upgrades.forEach(u => {
+        const cost = Math.round(u.baseCost * Math.pow(1.38, u.count));
+        const card = document.createElement("div");
+        card.className = "upg-card";
+        card.innerHTML = "<div style=\"display:flex;justify-content:space-between;font-weight:700;font-size:13px;\"><span>" + u.name + "</span><span>Lv." + u.count + "</span></div><div style=\"font-size:12px;color:var(--muted);\">+" + u.add + " temel tıklama gücü</div>";
+        const btn = makeBtn(cost.toLocaleString("tr-TR") + " Somun", "action-btn", () => {
+          if (breads >= cost) { breads -= cost; u.count++; playTone(740, "triangle", 0.1); renderClicker(); }
+        });
+        btn.style.padding = "6px 10px";
+        btn.style.fontSize = "12px";
+        btn.disabled = breads < cost;
+        card.appendChild(btn);
+        upgBox.appendChild(card);
+      });
+
+      const achBox = document.getElementById("achievementsBox");
+      achBox.innerHTML = "";
+      achievements.forEach(a => {
+        const span = document.createElement("span");
+        span.className = "badge-pill" + (a.check() ? " unlocked" : "");
+        span.textContent = (a.check() ? "🏆 " : "🔒 ") + a.label;
+        achBox.appendChild(span);
+      });
+    }
+
+    document.getElementById("mainBreadBtn").addEventListener("click", (e) => {
+      const gain = getClickPower();
+      breads += gain; totalClicks++;
+      playTone(260 + Math.min(400, totalClicks % 180), "sine", 0.07, 0.14);
+      const stage = document.getElementById("ovenStage");
+      const rect = stage.getBoundingClientRect();
+      const floater = document.createElement("div");
+      floater.className = "float-num";
+      floater.textContent = "+" + gain.toLocaleString("tr-TR");
+      floater.style.left = (e.clientX - rect.left - 16) + "px";
+      floater.style.top = (e.clientY - rect.top - 20) + "px";
+      stage.appendChild(floater);
+      setTimeout(() => floater.remove(), 750);
+      renderClicker();
+    });
+    renderClicker();
+
+    // 2. EKMEK DÖVME SİMÜLATÖRÜ
+    let currentWeapon = "fist", combo = 0, totalDamage = 0, comboTimer = null;
+    const weapons = {
+      fist: { label: "👊 Yumruk", dmg: 12, freq: 150, type: "square", msg: "Küt! Sağlam bir yumruk indi!" },
+      rolling: { label: "🥖 Merdane Sopa", dmg: 28, freq: 210, type: "triangle", msg: "Bonk! Hamur gibi açıldı!" },
+      water: { label: "🔫 Su Tabancası", dmg: 18, freq: 480, type: "sine", msg: "Fıss! Kabuk iyice yumuşadı!" },
+      laser: { label: "⚡ Lazer Tostçu", dmg: 55, freq: 860, type: "sawtooth", msg: "Cızz! Ekstra kızarmış lazer darbesi!" }
+    };
+    const weaponBox = document.getElementById("weaponBtns");
+    Object.keys(weapons).forEach((key, idx) => {
+      const b = makeBtn(weapons[key].label, "sec-btn" + (idx === 0 ? " active" : ""), () => {
+        weaponBox.querySelectorAll(".sec-btn").forEach(x => x.classList.remove("active"));
+        b.classList.add("active"); currentWeapon = key; playTone(400, "sine", 0.05);
+      });
+      weaponBox.appendChild(b);
+    });
+    document.getElementById("punchArena").addEventListener("click", (e) => {
+      const w = weapons[currentWeapon];
+      combo++;
+      const hitDmg = Math.round(w.dmg * (1 + combo * 0.1));
+      totalDamage += hitDmg;
+      document.getElementById("comboCount").textContent = combo + "x";
+      document.getElementById("totalDmg").textContent = totalDamage.toLocaleString("tr-TR");
+      document.getElementById("punchStatus").textContent = w.msg + " (-" + hitDmg + " HP)";
+      const target = document.getElementById("targetBread");
+      target.classList.remove("shake"); void target.offsetWidth; target.classList.add("shake");
+      playTone(w.freq + Math.min(250, combo * 8), w.type, 0.09, 0.15);
+      const arena = document.getElementById("punchArena");
+      const rect = arena.getBoundingClientRect();
+      const dmgEl = document.createElement("div");
+      dmgEl.className = "float-num"; dmgEl.style.color = "#f87171";
+      dmgEl.textContent = "-" + hitDmg;
+      dmgEl.style.left = (e.clientX - rect.left - 14) + "px";
+      dmgEl.style.top = (e.clientY - rect.top - 18) + "px";
+      arena.appendChild(dmgEl);
+      setTimeout(() => dmgEl.remove(), 750);
+      clearTimeout(comboTimer);
+      comboTimer = setTimeout(() => { combo = 0; document.getElementById("comboCount").textContent = "0x"; }, 1600);
+    });
+
+    // 3. EKMEK SATRANCI
+    const pieceSymbols = { P:"♙", R:"♖", N:"♘", B:"♗", Q:"♕", K:"♔", p:"♟", r:"♜", n:"♞", b:"♝", q:"♛", k:"♚" };
+    let boardState = [], turn = "w", selectedSq = null, legalTargets = [], vsBot = true, moveHistory = [];
+    const chessControls = document.getElementById("chessControls");
+    const modeBotBtn = makeBtn("Bota Karşı", "sec-btn active", () => {
+      vsBot = true; modeBotBtn.classList.add("active"); modeSelfBtn.classList.remove("active"); initChess();
+    });
+    const modeSelfBtn = makeBtn("İki Kişilik (Kendi Kendine)", "sec-btn", () => {
+      vsBot = false; modeSelfBtn.classList.add("active"); modeBotBtn.classList.remove("active"); initChess();
+    });
+    chessControls.appendChild(modeBotBtn);
+    chessControls.appendChild(modeSelfBtn);
+    chessControls.appendChild(makeBtn("Yeni Oyun", "action-btn", initChess));
+
+    function initChess() {
+      boardState = [
+        ["r","n","b","q","k","b","n","r"],
+        ["p","p","p","p","p","p","p","p"],
+        ["","","","","","","",""],
+        ["","","","","","","",""],
+        ["","","","","","","",""],
+        ["","","","","","","",""],
+        ["P","P","P","P","P","P","P","P"],
+        ["R","N","B","Q","K","B","N","R"]
+      ];
+      turn = "w"; selectedSq = null; legalTargets = []; moveHistory = [];
+      document.getElementById("moveLog").innerHTML = "";
+      updateChessTurnText(); renderChessBoard();
+    }
+    function isWhite(p) { return p && p === p.toUpperCase(); }
+    function isBlack(p) { return p && p === p.toLowerCase(); }
+    function getPseudoMoves(r, c) {
+      const p = boardState[r][c]; if (!p) return [];
+      const white = isWhite(p), moves = [];
+      const addIfValid = (nr, nc) => {
+        if (nr < 0 || nr > 7 || nc < 0 || nc > 7) return false;
+        const target = boardState[nr][nc];
+        if (!target) { moves.push([nr, nc]); return true; }
+        if (white ? isBlack(target) : isWhite(target)) moves.push([nr, nc]);
+        return false;
+      };
+      const type = p.toUpperCase();
+      if (type === "P") {
+        const dir = white ? -1 : 1, startRow = white ? 6 : 1;
+        if (r + dir >= 0 && r + dir <= 7 && !boardState[r + dir][c]) {
+          moves.push([r + dir, c]);
+          if (r === startRow && !boardState[r + 2 * dir][c]) moves.push([r + 2 * dir, c]);
+        }
+        [-1, 1].forEach(dc => {
+          const nr = r + dir, nc = c + dc;
+          if (nr >= 0 && nr <= 7 && nc >= 0 && nc <= 7) {
+            const t = boardState[nr][nc];
+            if (t && (white ? isBlack(t) : isWhite(t))) moves.push([nr, nc]);
+          }
+        });
+      } else if (type === "N") {
+        [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(([dr, dc]) => addIfValid(r + dr, c + dc));
+      } else if (type === "K") {
+        for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (dr || dc) addIfValid(r + dr, c + dc);
+      } else {
+        const dirs = [];
+        if (type === "R" || type === "Q") dirs.push([-1,0],[1,0],[0,-1],[0,1]);
+        if (type === "B" || type === "Q") dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+        dirs.forEach(([dr, dc]) => { let nr = r + dr, nc = c + dc; while (addIfValid(nr, nc)) { nr += dr; nc += dc; } });
+      }
+      return moves;
+    }
+    function sqName(r, c) { return String.fromCharCode(97 + c) + (8 - r); }
+    function executeMove(sr, sc, dr, dc) {
+      const piece = boardState[sr][sc], captured = boardState[dr][dc];
+      boardState[dr][dc] = piece; boardState[sr][sc] = "";
+      if (piece === "P" && dr === 0) boardState[dr][dc] = "Q";
+      if (piece === "p" && dr === 7) boardState[dr][dc] = "q";
+      const note = (turn === "w" ? "Beyaz: " : "Siyah: ") + pieceSymbols[piece] + " " + sqName(sr, sc) + "→" + sqName(dr, dc) + (captured ? " x" + pieceSymbols[captured] : "");
+      moveHistory.push(note);
+      const logEl = document.getElementById("moveLog");
+      logEl.innerHTML = moveHistory.map(m => "<div>" + m + "</div>").join("");
+      logEl.scrollTop = logEl.scrollHeight;
+      playTone(captured ? 320 : 480, "triangle", 0.08);
+      turn = turn === "w" ? "b" : "w"; selectedSq = null; legalTargets = [];
+      updateChessTurnText(); renderChessBoard();
+      if (vsBot && turn === "b") setTimeout(botMove, 280);
+    }
+    function botMove() {
+      const allMoves = [];
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        if (isBlack(boardState[r][c])) getPseudoMoves(r, c).forEach(([dr, dc]) => {
+          allMoves.push({ sr: r, sc: c, dr, dc, score: boardState[dr][dc] ? 10 : Math.random() });
+        });
+      }
+      if (!allMoves.length) return;
+      allMoves.sort((a, b) => b.score - a.score);
+      executeMove(allMoves[0].sr, allMoves[0].sc, allMoves[0].dr, allMoves[0].dc);
+    }
+    function updateChessTurnText() {
+      document.getElementById("chessTurnInfo").textContent = turn === "w" ? "Sıra: Beyaz Fırın" : (vsBot ? "Sıra: Siyah Fırın (Bot)" : "Sıra: Siyah Fırın");
+    }
+    function renderChessBoard() {
+      const boardEl = document.getElementById("chessBoard");
+      boardEl.innerHTML = "";
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        const sq = document.createElement("div");
+        sq.className = "sq " + ((r + c) % 2 === 0 ? "light" : "dark");
+        if (selectedSq && selectedSq[0] === r && selectedSq[1] === c) sq.classList.add("sel");
+        if (legalTargets.some(([tr, tc]) => tr === r && tc === c)) sq.classList.add("hint");
+        const p = boardState[r][c];
+        sq.textContent = p ? pieceSymbols[p] : "";
+        sq.onclick = () => {
+          if (vsBot && turn === "b") return;
+          if (selectedSq && legalTargets.some(([tr, tc]) => tr === r && tc === c)) { executeMove(selectedSq[0], selectedSq[1], r, c); return; }
+          if (p && (turn === "w" ? isWhite(p) : isBlack(p))) { selectedSq = [r, c]; legalTargets = getPseudoMoves(r, c); }
+          else { selectedSq = null; legalTargets = []; }
+          renderChessBoard();
+        };
+        boardEl.appendChild(sq);
+      }
+    }
+    initChess();
+
+    // 4. FIRIN NİŞANCISI
+    const sCanvas = document.getElementById("shooterCanvas");
+    const sCtx = sCanvas.getContext("2d");
+    let shooterRunning = false, shooterScore = 0, shooterTimeLeft = 30, pastries = [], shooterInterval = null, shooterAnim = null;
+    function spawnPastry() {
+      const icons = ["🥐", "🥨", "🥯", "🍩", "🥖"];
+      const fromLeft = Math.random() < 0.5;
+      pastries.push({
+        x: fromLeft ? -30 : sCanvas.width + 30, y: 60 + Math.random() * 220,
+        vx: (fromLeft ? 1 : -1) * (2.4 + Math.random() * 2.8), vy: -2.2 - Math.random() * 1.8,
+        r: 26, icon: icons[Math.floor(Math.random() * icons.length)]
+      });
+    }
+    function drawShooter() {
+      sCtx.clearRect(0, 0, sCanvas.width, sCanvas.height);
+      sCtx.fillStyle = "#241b15"; sCtx.fillRect(0, 0, sCanvas.width, sCanvas.height);
+      sCtx.font = "36px serif"; sCtx.textAlign = "center"; sCtx.textBaseline = "middle";
+      for (let i = pastries.length - 1; i >= 0; i--) {
+        const p = pastries[i]; p.x += p.vx; p.y += p.vy; p.vy += 0.08;
+        sCtx.fillText(p.icon, p.x, p.y);
+        if (p.y > sCanvas.height + 40 || p.x < -60 || p.x > sCanvas.width + 60) pastries.splice(i, 1);
+      }
+      if (!shooterRunning) {
+        sCtx.fillStyle = "#fdf6ec"; sCtx.font = "bold 20px sans-serif";
+        sCtx.fillText(shooterTimeLeft === 0 ? "Süre Doldu! Skor: " + shooterScore : "Başlat ve uçan hamur işlerini vur!", sCanvas.width / 2, sCanvas.height / 2);
+      } else {
+        if (Math.random() < 0.06) spawnPastry();
+        shooterAnim = requestAnimationFrame(drawShooter);
+      }
+    }
+    sCanvas.addEventListener("click", (e) => {
+      if (!shooterRunning) return;
+      const rect = sCanvas.getBoundingClientRect();
+      const mx = (e.clientX - rect.left) * (sCanvas.width / rect.width);
+      const my = (e.clientY - rect.top) * (sCanvas.height / rect.height);
+      for (let i = pastries.length - 1; i >= 0; i--) {
+        const p = pastries[i];
+        if (Math.hypot(mx - p.x, my - p.y) <= p.r + 8) {
+          pastries.splice(i, 1); shooterScore += 10;
+          document.getElementById("shooterScore").textContent = shooterScore;
+          playTone(680, "triangle", 0.08); break;
+        }
+      }
+    });
+    document.getElementById("shooterStartSlot").appendChild(makeBtn("30 Saniyelik Turu Başlat", "action-btn", () => {
+      clearInterval(shooterInterval); cancelAnimationFrame(shooterAnim);
+      shooterScore = 0; shooterTimeLeft = 30; pastries = []; shooterRunning = true;
+      document.getElementById("shooterScore").textContent = "0";
+      document.getElementById("shooterTime").textContent = "30s";
+      spawnPastry(); drawShooter();
+      shooterInterval = setInterval(() => {
+        shooterTimeLeft--; document.getElementById("shooterTime").textContent = shooterTimeLeft + "s";
+        if (shooterTimeLeft <= 0) { clearInterval(shooterInterval); shooterRunning = false; playTone(300, "sawtooth", 0.25); }
+      }, 1000);
+    }));
+    drawShooter();
+
+    // 5. KALECİ KADİR'E ŞUT
+    const pCanvas = document.getElementById("penaltyCanvas");
+    const pCtx = pCanvas.getContext("2d");
+    let aimVal = 0, powerVal = 75;
+    let goals = 0, saves = 0, kicking = false, ball = { x: 340, y: 295, r: 14 }, kadir = { x: 340, y: 125, w: 46, h: 66 };
+    const pControls = document.getElementById("penaltyControls");
+    const aimLbl = document.createElement("label");
+    const aimReadout = document.createElement("span"); aimReadout.textContent = "0";
+    aimLbl.append("Yön (-100 Sol / +100 Sağ): ", makeRange(-100, 100, 0, (v) => { aimVal = v; aimReadout.textContent = String(v); if (!kicking) drawPenalty(); }), " ", aimReadout);
+    const pwrLbl = document.createElement("label");
+    const pwrReadout = document.createElement("span"); pwrReadout.textContent = "75%";
+    pwrLbl.append("Şut Gücü: ", makeRange(30, 100, 75, (v) => { powerVal = v; pwrReadout.textContent = v + "%"; if (!kicking) drawPenalty(); }), " ", pwrReadout);
+    pControls.appendChild(aimLbl);
+    pControls.appendChild(pwrLbl);
+    function drawPenalty() {
+      pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+      pCtx.fillStyle = "#166534"; pCtx.fillRect(0, 0, pCanvas.width, pCanvas.height);
+      pCtx.strokeStyle = "rgba(255,255,255,0.4)"; pCtx.lineWidth = 2; pCtx.strokeRect(120, 45, 440, 175);
+      pCtx.strokeStyle = "#ffffff"; pCtx.lineWidth = 6; pCtx.strokeRect(190, 45, 300, 110);
+      if (!kicking) {
+        const targetX = 340 + aimVal * 1.45;
+        const targetY = 150 - (powerVal - 30) * 1.35;
+        pCtx.setLineDash([6, 6]); pCtx.strokeStyle = "#fde047"; pCtx.lineWidth = 2;
+        pCtx.beginPath(); pCtx.moveTo(ball.x, ball.y); pCtx.lineTo(targetX, targetY); pCtx.stroke(); pCtx.setLineDash([]);
+      }
+      pCtx.fillStyle = "#f59e0b"; pCtx.fillRect(kadir.x - kadir.w / 2, kadir.y - kadir.h / 2, kadir.w, kadir.h);
+      pCtx.fillStyle = "#fde68a"; pCtx.beginPath(); pCtx.arc(kadir.x, kadir.y - kadir.h / 2 - 12, 13, 0, Math.PI * 2); pCtx.fill();
+      pCtx.fillStyle = "#18120e"; pCtx.font = "bold 11px sans-serif"; pCtx.textAlign = "center"; pCtx.fillText("KADİR", kadir.x, kadir.y + 4);
+      pCtx.fillStyle = "#ffffff"; pCtx.beginPath(); pCtx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); pCtx.fill();
+      pCtx.strokeStyle = "#18120e"; pCtx.lineWidth = 2; pCtx.stroke();
+    }
+    pControls.appendChild(makeBtn("Şut Çek ⚽", "action-btn", () => {
+      if (kicking) return; kicking = true;
+      const targetX = 340 + aimVal * 1.45;
+      const targetY = 150 - (powerVal - 30) * 1.35;
+      const kadirDiveX = 340 + (Math.random() * 240 - 120);
+      let step = 0; const totalSteps = Math.max(16, Math.round(34 - powerVal * 0.16));
+      playTone(220, "triangle", 0.1);
+      function animShot() {
+        step++; const t = step / totalSteps;
+        ball.x = 340 + (targetX - 340) * t; ball.y = 295 + (targetY - 295) * t; ball.r = 14 - 4 * t;
+        kadir.x = 340 + (kadirDiveX - 340) * t; drawPenalty();
+        if (step < totalSteps) requestAnimationFrame(animShot);
+        else {
+          const inGoal = targetX > 195 && targetX < 485 && targetY > 48 && targetY < 155;
+          const saved = Math.abs(targetX - kadir.x) < 36 && Math.abs(targetY - kadir.y) < 46;
+          if (inGoal && !saved) {
+            goals++; document.getElementById("goalCount").textContent = goals;
+            document.getElementById("penaltyMsg").textContent = "GOOOOL! Kaleci Kadir çaresiz!"; playTone(760, "sine", 0.22);
+          } else {
+            saves++; document.getElementById("saveCount").textContent = saves;
+            document.getElementById("penaltyMsg").textContent = saved ? "Kaleci Kadir kurtardı!" : "Top auta gitti!"; playTone(180, "sawtooth", 0.18);
+          }
+          setTimeout(() => { ball = { x: 340, y: 295, r: 14 }; kadir.x = 340; kicking = false; drawPenalty(); }, 850);
+        }
+      }
+      animShot();
+    }));
+    drawPenalty();
+  </script>
+</body>
+</html>
